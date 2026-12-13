@@ -292,3 +292,30 @@ jobs:
               --title "python_local_ai $VERSION" \
               --notes-file notes.md
           fi
+
+  notify-universal-local-ai:
+    name: Notify Universal Local AI
+    needs: [version, publish]
+    if: needs.version.outputs.target == 'pypi' && needs.publish.result == 'success'
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Send release event to the umbrella repository
+        env:
+          GH_TOKEN: ${{ secrets.ULA_UMBRELLA_DISPATCH_TOKEN }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::notice::Not a stable release; no catalog dispatch."
+            exit 0
+          fi
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::ULA_UMBRELLA_DISPATCH_TOKEN is not set; the scheduled catalog check is the fallback."
+            exit 0
+          fi
+          if ! gh api --method POST repos/kekko7072/universal_local_ai/dispatches \
+            -f event_type=ula-package-release \
+            -f "client_payload[source]=$GITHUB_REPOSITORY" \
+            -f "client_payload[version]=$VERSION"; then
+            echo "::warning::Package was published but the catalog event failed; check the umbrella dispatch token."
+          fi
