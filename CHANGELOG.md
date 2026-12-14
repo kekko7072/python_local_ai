@@ -4,6 +4,31 @@ All notable changes to `python_local_ai` are documented here. The project
 follows [Semantic Versioning](https://semver.org); while it is `0.x`, minor
 versions may contain breaking changes.
 
+## 0.2.0
+
+Built on `rust_local_ai` 0.3.0.
+
+### Added
+- **Apple:** streaming with `detect()` (`session.stream(...)`), verified
+  against the system model.
+- Optional adapter for Apple's Foundation Models Python SDK through
+  `apple_sdk_model()`, including common model/session methods and access to
+  native SDK objects for advanced features. Streams never yield empty deltas.
+- **Windows:** streaming and JSON-schema structured output; the backend name
+  shows the system model (Phi Silica, or Aion Instruct as Microsoft replaces
+  it); clear errors for low video memory and Game Mode.
+- **Ubuntu:** `detect()` falls back to a local Ollama when no inference snap
+  is usable. Availability details explain that Ubuntu does not preinstall a
+  model yet and what to install.
+- `ollama(model=None)`: a local Ollama server at `OLLAMA_HOST` on any OS.
+
+### Fixed
+- macOS: the first Apple Foundation Models generation aborted the Python
+  process when the extension was built for a deployment target below
+  macOS 12 (for example `maturin develop` or an sdist install). The
+  extension now carries the `/usr/lib/swift` rpath that the weakly linked
+  Swift concurrency runtime needs.
+
 ## 0.1.1
 
 ### Changed

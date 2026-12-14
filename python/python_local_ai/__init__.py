@@ -28,13 +28,17 @@ from ._native import (
     ResponseStream,
     detect,
     inference_snap,
+    ollama,
     openai_compatible,
 )
+from .apple_sdk import AppleSdkModel, AppleSdkSession, apple_sdk_model
 
-__version__ = "0.1.1"
+__version__ = "0.2.0"
 
 __all__ = [
     "AiResponse",
+    "AppleSdkModel",
+    "AppleSdkSession",
     "Availability",
     "BackendError",
     "BackendInfo",
@@ -50,7 +54,9 @@ __all__ = [
     "SessionClosedError",
     "UnavailableError",
     "UnsupportedCapabilityError",
+    "apple_sdk_model",
     "detect",
     "inference_snap",
+    "ollama",
     "openai_compatible",
 ]

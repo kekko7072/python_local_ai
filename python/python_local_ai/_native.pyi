@@ -30,6 +30,7 @@ __all__ = [
     "detect",
     "openai_compatible",
     "inference_snap",
+    "ollama",
     "LocalAiModel",
     "LocalAiSession",
     "ResponseStream",
@@ -98,6 +99,13 @@ class Capabilities:
 
 @final
 class AiResponse:
+    def __new__(
+        cls,
+        text: str,
+        input_tokens: Optional[int] = None,
+        output_tokens: Optional[int] = None,
+        finish_reason: Optional[str] = None,
+    ) -> AiResponse: ...
     @property
     def text(self) -> str: ...
     @property
@@ -110,6 +118,7 @@ class AiResponse:
 def detect() -> LocalAiModel: ...
 def openai_compatible(base_url: str, model: Optional[str] = None) -> LocalAiModel: ...
 def inference_snap(name: str) -> LocalAiModel: ...
+def ollama(model: Optional[str] = None) -> LocalAiModel: ...
 
 @final
 class LocalAiModel:

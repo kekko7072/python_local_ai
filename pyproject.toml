@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "python_local_ai"
-version = "0.1.1"
+version = "0.2.0"
 description = "OS-native, on-device AI for Python, powered by rust_local_ai."
 readme = "README.md"
 requires-python = ">=3.9"
@@ -29,6 +29,7 @@ Repository = "https://github.com/kekko7072/python_local_ai"
 
 [project.optional-dependencies]
 test = ["pytest>=8"]
+apple-sdk = ["apple-fm-sdk; sys_platform == 'darwin' and python_version >= '3.10'"]
 
 [tool.maturin]
 python-source = "python"

@@ -1,14 +1,16 @@
 # python_local_ai
 
-OS-native, on-device AI for Python. It is a thin [PyO3](https://pyo3.rs)
-binding over [`rust_local_ai`](https://github.com/kekko7072/rust_local_ai), so
-every backend, capability check and safety rule is implemented once in Rust.
+OS-native, on-device AI for Python. The default backends use a thin
+[PyO3](https://pyo3.rs) binding over
+[`rust_local_ai`](https://github.com/kekko7072/rust_local_ai), so their
+capability checks and safety rules are implemented once in Rust. An optional
+adapter also supports Apple's official Python SDK.
 Part of [Universal Local AI](https://github.com/kekko7072/universal_local_ai)
 ([vezz.io](https://vezz.io)).
 
-> Early `0.x`, built on `rust_local_ai` 0.2. What a backend can do depends
-> entirely on that core: see the table below. This package
-> never downloads a model or installs a provider.
+> Early `0.x`, built on `rust_local_ai` 0.3. The default backends depend on
+> that core: see the table below. This package never downloads a model or
+> installs a provider.
 
 ## Install
 
@@ -20,10 +22,10 @@ Wheels are published for CPython 3.9+ (one `abi3` wheel per platform):
 
 | Platform | Wheels | Backend |
 |---|---|---|
-| macOS 12+ (Apple silicon, Intel) | `arm64`, `x86_64` | Apple Foundation Models on macOS 26+ with Apple Intelligence; otherwise reports why it is unavailable |
-| Linux (glibc and musl) | `x86_64`, `aarch64` | Ubuntu inference snaps (for example `qwen3`), if one is installed |
-| Windows | `x64`, `arm64` | Phi Silica (beta): needs a Copilot+ PC or supported GPU, Windows 11 25H2+, and an app with package identity, so a plain `python.exe` reports `provider_not_installed` |
-| Any | — | `openai_compatible()`: a local llama.cpp, Ollama, LM Studio or Foundry Local server |
+| macOS 12+ (Apple silicon, Intel) | `arm64`, `x86_64` | Apple Foundation Models on macOS 26+ with Apple Intelligence (text, streaming, token counting); otherwise reports why it is unavailable |
+| Linux (glibc and musl) | `x86_64`, `aarch64` | An Ubuntu inference snap (for example `gemma4`), else a local Ollama. Ubuntu ships no model yet, so install one once: see [Ubuntu](#ubuntu-inference-snaps-and-ollama) |
+| Windows | `x64`, `arm64` | Windows AI language model (beta; Phi Silica, becoming Aion Instruct): text, streaming, JSON-schema output. Needs supported hardware and an app with package identity, so a plain `python.exe` reports `provider_not_installed` |
+| Any | — | `ollama()` or `openai_compatible()`: a local Ollama, llama.cpp, LM Studio or Foundry Local server |
 
 "beta" means the Rust core builds and type-checks this backend in CI, but it
 hasn't yet been run against a real model.
@@ -87,7 +89,9 @@ and free the session for the next turn.
 model = lai.detect()                                  # the OS-native backend
 model = lai.openai_compatible("http://localhost:11434/v1")      # e.g. Ollama
 model = lai.openai_compatible("http://127.0.0.1:8080/v1", "qwen3")  # pick a model
+model = lai.ollama()                                  # local Ollama at OLLAMA_HOST (any OS)
 model = lai.inference_snap("qwen3")                   # a specific Ubuntu snap (Linux)
+model = lai.apple_sdk_model()                          # Apple's official Python SDK (macOS, opt-in)
 ```
 
 `openai_compatible` only accepts plain `http://` URLs on this machine
@@ -95,8 +99,130 @@ model = lai.inference_snap("qwen3")                   # a specific Ubuntu snap (
 model name it uses the first one the server lists.
 
 `model.prepare()` (or `prepare_sync()`) explicitly asks the backend to get its
-model ready. On Windows this may start a large Phi Silica download, so ask the
-user first. No other call ever downloads anything.
+model ready. On Windows this may start a download of several GB through
+Windows Update, so ask the user first. No other call ever downloads anything.
+
+### Apple's Python SDK on macOS
+
+The default macOS backend uses `rust_local_ai`. To use [Apple's official
+Foundation Models SDK for Python](https://github.com/apple/python-apple-fm-sdk)
+through the same model/session flow, install the optional extra on macOS 26+
+with Python 3.10+:
+
+```sh
+pip install 'python_local_ai[apple-sdk]'
+```
+
+```python
+import python_local_ai as lai
+
+model = lai.apple_sdk_model()
+if model.availability_sync():
+    with model.open_session_sync("Answer briefly.") as session:
+        print(session.generate_sync("Hello").text)
+```
+
+`AppleSdkModel` and `AppleSdkSession` have the familiar `availability`,
+`capabilities`, `open_session`, `generate`, and `stream` methods and their
+`_sync` forms. Their `native_model` and `native_session` attributes expose
+Apple SDK features such as `ImageAttachment`, guided generation, tools, and
+transcripts. An image prompt can be passed through the adapter:
+
+```python
+from pathlib import Path
+import apple_fm_sdk as fm
+
+with lai.apple_sdk_model().open_session_sync() as session:
+    image = fm.ImageAttachment(Path("photo.jpg"))
+    print(session.generate_sync(["Describe this image", image]).text)
+```
+
+`stream()` converts the SDK's
+progressive full-text snapshots to text deltas. `count_tokens()` delegates to
+Apple's model token counter. For structured output, pass a JSON schema dict
+as `response_format`; Apple's SDK requires a schema and does not support the
+plain `"json"` option here. These adapter classes are separate Python classes
+from the Rust-backed `LocalAiModel` and `LocalAiSession`.
+
+### Ubuntu (inference snaps and Ollama)
+
+> **Why an install step?** Ubuntu does not preinstall an AI model yet
+> ([AI on Ubuntu](https://wiki.ubuntu.com/AI_on_Ubuntu)), so you install one
+> once. That is the only reason: nothing else has to be set up, and this
+> package never installs anything itself.
+
+Install either a [Canonical inference snap](https://documentation.ubuntu.com/inference-snaps/)
+(a model with an engine optimized for the machine):
+
+```sh
+sudo snap install gemma4
+gemma4 status
+```
+
+or [Ollama](https://docs.ollama.com/):
+
+```sh
+sudo snap install ollama
+ollama pull qwen3:0.6b
+```
+
+```python
+import python_local_ai as lai
+
+model = lai.inference_snap("gemma4")
+if model.availability_sync():
+    with model.open_session_sync() as session:
+        print(session.generate_sync("Summarize Ubuntu inference snaps.").text)
+```
+
+On Linux, `detect()` picks an installed, running inference snap. It reads the
+actual local API URL from the snap's `status --format=json` output, so the
+port and model name are not hard-coded. See Canonical's
+[API guide](https://documentation.ubuntu.com/inference-snaps/how-to/usage/openai-api/).
+When no snap is usable, it falls back to a local Ollama server at
+`OLLAMA_HOST` (default `127.0.0.1:11434`; remote hosts are ignored), whose
+`backend.kind` is `"linux_provider"`. With nothing installed,
+`availability().reason` is `provider_not_installed` and `detail` says what to
+install. The package never installs or starts snaps, or pulls models.
+
+### Windows AI and Foundry Local
+
+On Windows, `detect()` uses the system language model through the Windows App
+SDK `LanguageModel` API (bindings from Windows App SDK AI 2.7.2):
+
+- **Model:** [Microsoft is replacing Phi Silica with Aion Instruct](https://learn.microsoft.com/en-us/windows/ai/apis/phi-silica)
+  behind the same API (Insider devices from December 2026, retail from
+  January 2027). No code change is needed; `model.backend.name` shows the
+  model Windows uses once a session has run.
+- **Features:** text generation, streaming, cancellation, and structured
+  output: a JSON-schema `response_format` uses
+  `GenerateStructuredJsonResponseAsync` (Windows App SDK 2.3+), and `"json"`
+  asks for any JSON object. `max_output_tokens` and `seed` are not applied.
+- **Requirements:** a Copilot+ PC (NPU), or an NVIDIA RTX 30 series / AMD RX
+  9060 series or newer GPU with 6 GB+ of video memory and the vendor's
+  current driver. The process needs package identity and the
+  `systemAIModels` capability. Windows App SDK 2.6.4+ no longer needs a
+  Limited Access Feature token.
+- **Model download:** the model is preinstalled on Copilot+ PCs; on GPUs it
+  is downloaded on demand. `availability().reason` is then `model_not_ready`,
+  and only `prepare()` starts the download (several GB, through Windows
+  Update, removable in Settings > System > AI Components), so ask first.
+- Low video memory and Game Mode are reported as `BackendError` with an
+  explanation.
+
+[Foundry Local](https://learn.microsoft.com/en-us/windows/ai/foundry-local/get-started)
+has a separate Python SDK and an optional local REST server. When its REST
+server is running, use the existing `openai_compatible(base_url, model)` entry
+point with the localhost URL and model ID reported by Foundry Local:
+
+```python
+model = lai.openai_compatible(f"{manager.urls[0]}/v1", foundry_model.id)
+```
+
+Here `manager` and `foundry_model` are the initialized objects from
+[Microsoft's REST server setup](https://learn.microsoft.com/en-us/azure/foundry-local/how-to/how-to-integrate-with-inference-sdks).
+The in-process Foundry Local Python SDK is not currently a backend in this
+package; its model download lifecycle differs from the Windows AI APIs.
 
 ## API
 

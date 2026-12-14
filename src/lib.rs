@@ -286,6 +286,22 @@ struct AiResponse {
 
 #[pymethods]
 impl AiResponse {
+    #[new]
+    #[pyo3(signature = (text, input_tokens=None, output_tokens=None, finish_reason=None))]
+    fn new(
+        text: String,
+        input_tokens: Option<u64>,
+        output_tokens: Option<u64>,
+        finish_reason: Option<String>,
+    ) -> Self {
+        Self {
+            text,
+            input_tokens,
+            output_tokens,
+            finish_reason,
+        }
+    }
+
     fn __str__(&self) -> &str {
         &self.text
     }
@@ -574,6 +590,19 @@ fn detect(py: Python<'_>) -> PyResult<LocalAiModel> {
 #[pyo3(signature = (base_url, model=None))]
 fn openai_compatible(base_url: &str, model: Option<&str>) -> PyResult<LocalAiModel> {
     core::openai_compatible(base_url, model)
+        .map(|inner| LocalAiModel { inner })
+        .map_err(to_py_err)
+}
+
+/// Uses a local `Ollama <https://ollama.com>`_ server on any platform.
+///
+/// The address comes from ``OLLAMA_HOST`` (default ``127.0.0.1:11434``); only
+/// loopback addresses are accepted. Without ``model`` the first model the
+/// server lists is used. This never pulls a model.
+#[pyfunction]
+#[pyo3(signature = (model=None))]
+fn ollama(model: Option<&str>) -> PyResult<LocalAiModel> {
+    core::ollama(model)
         .map(|inner| LocalAiModel { inner })
         .map_err(to_py_err)
 }
@@ -980,6 +1009,7 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(detect, m)?)?;
     m.add_function(wrap_pyfunction!(openai_compatible, m)?)?;
     m.add_function(wrap_pyfunction!(inference_snap, m)?)?;
+    m.add_function(wrap_pyfunction!(ollama, m)?)?;
     m.add_class::<LocalAiModel>()?;
     m.add_class::<LocalAiSession>()?;
     m.add_class::<ResponseStream>()?;

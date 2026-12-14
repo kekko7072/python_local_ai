@@ -136,4 +136,20 @@ def test_inference_snap_is_linux_only():
 def test_reports_the_bound_rust_core_version():
     from python_local_ai import _native
 
-    assert _native.RUST_LOCAL_AI_VERSION.startswith("0.2.")
+    assert _native.RUST_LOCAL_AI_VERSION.startswith("0.3.")
+
+
+def test_ollama_uses_ollama_host(server: str, monkeypatch: pytest.MonkeyPatch):
+    # OLLAMA_HOST is read the way Ollama reads it: host:port, no /v1.
+    monkeypatch.setenv("OLLAMA_HOST", server.removeprefix("http://").removesuffix("/v1"))
+    model = lai.ollama()
+    assert model.backend.kind == "openai_compatible"
+    assert model.availability_sync()
+    with model.open_session_sync() as session:
+        assert session.generate_sync("hi").text == "echo: hi"
+
+
+def test_ollama_rejects_a_remote_host(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("OLLAMA_HOST", "https://example.com")
+    with pytest.raises(lai.InvalidConfigError):
+        lai.ollama()

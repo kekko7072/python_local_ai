@@ -182,7 +182,7 @@ dependencies = [
 
 [[package]]
 name = "python_local_ai"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "futures-util",
  "pyo3",
@@ -203,9 +203,9 @@ dependencies = [
 
 [[package]]
 name = "rust_local_ai"
-version = "0.2.1"
+version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "efbe7fc998bbc0fd9e58b1367d45133fd27373bec50d8308cc6eb3fa9d016894"
+checksum = "68519f38b3eac99273fa5c2d804d0e565ed9009bde125383dff9977e45491bad"
 dependencies = [
  "async-trait",
  "futures-core",
