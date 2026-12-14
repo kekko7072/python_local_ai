@@ -4,6 +4,14 @@ All notable changes to `python_local_ai` are documented here. The project
 follows [Semantic Versioning](https://semver.org); while it is `0.x`, minor
 versions may contain breaking changes.
 
+## 0.2.1
+
+### Security
+- Wheels are built with `serde_json` 1.0.157, fixing RUSTSEC-2026-0649,
+  RUSTSEC-2026-0650 and RUSTSEC-2026-0659, and `tokio` 1.53.4, fixing
+  RUSTSEC-2026-0386. Yanked `serde` 1.0.229 and `pin-project-lite` 0.2.17
+  are replaced by 1.0.230 and 0.2.19.
+
 ## 0.2.0
 
 Built on `rust_local_ai` 0.3.0.

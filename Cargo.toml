@@ -1,6 +1,6 @@
 [package]
 name = "python_local_ai"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2021"
 rust-version = "1.83"
 description = "Python bindings for rust_local_ai: OS-native, on-device AI"

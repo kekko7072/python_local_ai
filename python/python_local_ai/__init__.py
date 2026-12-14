@@ -33,7 +33,7 @@ from ._native import (
 )
 from .apple_sdk import AppleSdkModel, AppleSdkSession, apple_sdk_model
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 
 __all__ = [
     "AiResponse",
