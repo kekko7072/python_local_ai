@@ -66,6 +66,12 @@ jobs:
 
   wheel:
     name: Build abi3 wheel (${{ matrix.os }}, never published)
+    # Hosted macOS runners are scarce: with the two macOS test legs and this
+    # leg queued at once, the wheel job was once never given a runner ("not
+    # acquired by Runner of type hosted") and main went red with nothing
+    # broken. Waiting for the tests keeps at most two macOS jobs in flight.
+    # That lowers the exposure to capacity limits; it cannot guarantee a runner.
+    needs: test
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
